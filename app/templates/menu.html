@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% from "_dish_art.html" import dish_art %}
+
+{% block body_class %}customer-page{% endblock %}
+
+{% block body %}
+<header class="site-header">
+  <div class="site-header__inner">
+    <a href="{{ url_for('public.menu_page', table=active_table.code if active_table else None) }}" class="brand">
+      <span class="brand__seal" aria-hidden="true">嵐</span>
+      <span class="brand__text">
+        <strong>{{ restaurant_name }}</strong>
+        <small>{{ restaurant_subtitle }}</small>
+      </span>
+    </a>
+
+    <button type="button" id="tableBadgeBtn" class="table-pill {{ 'table-pill--missing' if not active_table }}" aria-haspopup="dialog">
+      {% if active_table %}
+        <span class="table-pill__dot"></span>
+        <span>桌號 <strong>{{ active_table.code }}</strong></span>
+      {% else %}
+        <span>請選擇桌號</span>
+      {% endif %}
+    </button>
+  </div>
+</header>
+
+<section class="hero-strip">
+  <div class="container hero-strip__inner">
+    <div>
+      <p class="hero-strip__kicker">內用掃碼點餐・免服務費</p>
+      <h1 class="hero-strip__title">現熬職人湯頭，<br class="mobile-br" />一碗入魂。</h1>
+      <p class="hero-strip__meta">{{ restaurant_hours }} · {{ restaurant_address }}</p>
+    </div>
+    <div class="hero-strip__steps" aria-label="點餐流程">
+      <span><b>1</b> 挑選餐點客製</span>
+      <span><b>2</b> 送出取獨立單號</span>
+      <span><b>3</b> 憑單號櫃檯結帳</span>
+    </div>
+  </div>
+</section>
+
+{% if table_error %}
+<div class="container">
+  <div class="alert alert--warning">{{ table_error }}</div>
+</div>
+{% endif %}
+
+<nav class="cat-tabs" aria-label="菜單分類">
+  <div class="cat-tabs__inner container">
+    {% for cat in categories %}
+      <a href="#cat-{{ cat.id }}" class="cat-tab {{ 'is-active' if loop.first }}" data-cat-target="cat-{{ cat.id }}">
+        {{ cat.name }}
+      </a>
+    {% endfor %}
+  </div>
+</nav>
+
+<main class="container menu-main">
+  {% for cat in categories %}
+  <section id="cat-{{ cat.id }}" class="menu-section" data-cat-section="cat-{{ cat.id }}">
+    <header class="menu-section__head">
+      <h2>{{ cat.name }}</h2>
+      <span>{{ cat.subtitle }}</span>
+    </header>
+
+    <div class="menu-grid">
+      {% for item in cat['items'] %}
+      <article
+        class="dish-card {{ 'is-sold-out' if item.is_sold_out }}"
+        data-item-id="{{ item.id }}"
+        role="button"
+        tabindex="0"
+        aria-disabled="{{ 'true' if item.is_sold_out else 'false' }}"
+      >
+        <div class="dish-card__body">
+          <div class="dish-card__tags">
+            {% for tag in item.tags %}
+              <span class="tag">{{ tag }}</span>
+            {% endfor %}
+          </div>
+          <h3 class="dish-card__name">{{ item.name }}</h3>
+          {% if item.name_en %}
+            <p class="dish-card__en">{{ item.name_en }}</p>
+          {% endif %}
+          <p class="dish-card__desc">{{ item.description }}</p>
+          <div class="dish-card__foot">
+            <span class="price">NT$ {{ item.price_twd }}</span>
+            {% if item.is_sold_out %}
+              <span class="sold-out-pill">今日售完</span>
+            {% else %}
+              <span class="add-btn-visual" aria-hidden="true">+ 選擇</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="dish-card__media">
+          {{ dish_art(item.illustration_key, item.name, item.image_url) }}
+          {% if item.is_sold_out %}
+            <span class="stamp-soldout">售完</span>
+          {% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</main>
+
+<footer class="site-footer">
+  <div class="container site-footer__inner">
+    <p>{{ restaurant_name }} · {{ restaurant_address }} · {{ restaurant_phone }}</p>
+    <p class="muted">每筆送出為獨立單號，餐點現點現做，請憑單號至櫃檯結帳。<a href="{{ url_for('admin.login_page') }}" class="footer-admin-link">店家管理</a></p>
+  </div>
+</footer>
+
+<!-- 浮動購物車底欄 -->
+<div id="cartBar" class="cart-bar hidden">
+  <button type="button" id="openCartBtn" class="cart-bar__btn">
+    <span class="cart-bar__left">
+      <span id="cartCountBadge" class="cart-bar__count">0</span>
+      <span>查看購物車</span>
+    </span>
+    <span id="cartTotalBar" class="cart-bar__total">NT$ 0</span>
+  </button>
+</div>
+
+<!-- 桌號選擇彈窗 -->
+<div id="tableModal" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tableModalTitle">
+  <div class="sheet sheet--compact">
+    <div class="sheet__head">
+      <div>
+        <h2 id="tableModalTitle">確認您的座位桌號</h2>
+        <p class="muted">請依桌上立牌編號選擇，確保餐點正確送達</p>
+      </div>
+      {% if active_table %}
+      <button type="button" class="icon-btn" data-close-modal="tableModal" aria-label="關閉">×</button>
+      {% endif %}
+    </div>
+    <div class="table-grid">
+      {% for t in tables %}
+      <a href="{{ url_for('public.menu_page', table=t.code) }}" class="table-choice {{ 'is-selected' if active_table and active_table.code == t.code }}">
+        <strong>{{ t.code }}</strong>
+        <small>{{ t.label }}</small>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- 餐點客製化抽屜 -->
+<div id="itemModal" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle">
+  <div class="sheet">
+    <div class="sheet__head">
+      <div>
+        <h2 id="itemModalTitle"></h2>
+        <p id="itemModalDesc" class="muted"></p>
+      </div>
+      <button type="button" class="icon-btn" data-close-modal="itemModal" aria-label="關閉">×</button>
+    </div>
+    <div id="itemModalBody" class="sheet__body"></div>
+    <div class="sheet__foot">
+      <div class="qty-stepper" aria-label="數量">
+        <button type="button" id="modalQtyMinus" aria-label="減少數量">−</button>
+        <span id="modalQtyValue">1</span>
+        <button type="button" id="modalQtyPlus" aria-label="增加數量">+</button>
+      </div>
+      <button type="button" id="addToCartBtn" class="btn btn--primary btn--flex">
+        加入購物車 · <span id="modalPricePreview">NT$ 0</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 購物車抽屜 -->
+<div id="cartModal" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cartModalTitle">
+  <div class="sheet">
+    <div class="sheet__head">
+      <div>
+        <h2 id="cartModalTitle">您的點餐明細</h2>
+        <p class="muted">
+          {% if active_table %}
+            桌號 <strong>{{ active_table.code }}</strong>（{{ active_table.label }}）· 免服務費
+          {% else %}
+            尚未選擇桌號
+          {% endif %}
+        </p>
+      </div>
+      <button type="button" class="icon-btn" data-close-modal="cartModal" aria-label="關閉">×</button>
+    </div>
+    <div class="sheet__body">
+      <div id="cartItemsList" class="cart-list"></div>
+      <div class="field-group">
+        <label for="orderNoteInput">整單備註（選填）</label>
+        <textarea id="orderNoteInput" rows="2" maxlength="300" placeholder="例如：需要兒童餐具、餐點先後順序..."></textarea>
+      </div>
+      <div class="summary-box">
+        <div class="summary-row"><span>服務費</span><span>NT$ 0（免收）</span></div>
+        <div class="summary-row summary-row--total"><span>應付總計</span><strong id="cartSummaryTotal">NT$ 0</strong></div>
+      </div>
+      <p class="checkout-hint">送出後將產生獨立單號，請憑單號至櫃檯付款結帳。</p>
+    </div>
+    <div class="sheet__foot">
+      <button type="button" id="submitOrderBtn" class="btn btn--primary btn--full">確認送出訂單</button>
+    </div>
+  </div>
+</div>
+
+<script id="menuDataJson" type="application/json">{{ categories | tojson }}</script>
+<script id="orderConfigJson" type="application/json">{{ {"tableCode": active_table.code if active_table else "", "tableLabel": active_table.label if active_table else ""} | tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/order.js') }}"></script>
+{% endblock %}

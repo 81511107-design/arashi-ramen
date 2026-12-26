@@ -1,0 +1,40 @@
+{% extends "admin/layout.html" %}
+{% block title %}菜單售完管理｜{{ restaurant_name }} 後台{% endblock %}
+
+{% block admin_content %}
+<div class="page-head">
+  <div>
+    <h1>菜單即時「售完 / 供應」切換</h1>
+    <p class="muted">缺料或打烊前可直接關閉品項，客人前台手機將立即顯示「售完」並禁止下單。</p>
+  </div>
+</div>
+
+{% for cat in categories %}
+<section class="panel-card">
+  <h2 class="panel-card__title">{{ cat.name }} <span class="muted">{{ cat.subtitle }}</span></h2>
+  <div class="menu-manage-list">
+    {% for item in cat.items %}
+    <div class="menu-manage-row {{ 'is-sold-out' if item.is_sold_out }}" data-manage-item="{{ item.id }}">
+      <div>
+        <strong>{{ item.name }}</strong>
+        <div class="muted">{{ item.price_twd | twd }} {% if item.name_en %}· {{ item.name_en }}{% endif %}</div>
+      </div>
+      <button
+        type="button"
+        class="btn btn--sm {{ 'btn--danger-outline' if not item.is_sold_out else 'btn--success' }} js-sold-out-toggle"
+        data-item-id="{{ item.id }}"
+        data-sold-out="{{ 'true' if item.is_sold_out else 'false' }}"
+      >
+        {{ '恢復供應' if item.is_sold_out else '設為售完' }}
+      </button>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+<script>window.initMenuManage && window.initMenuManage();</script>
+{% endblock %}

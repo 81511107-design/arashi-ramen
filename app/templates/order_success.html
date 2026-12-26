@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}已收到訂單 {{ order.daily_code }}｜{{ restaurant_name }}{% endblock %}
+{% block body_class %}customer-page{% endblock %}
+
+{% block body %}
+<header class="site-header">
+  <div class="site-header__inner">
+    <a href="{{ url_for('public.menu_page', table=order.table_code) }}" class="brand">
+      <span class="brand__seal" aria-hidden="true">嵐</span>
+      <span class="brand__text">
+        <strong>{{ restaurant_name }}</strong>
+        <small>{{ restaurant_subtitle }}</small>
+      </span>
+    </a>
+    <span class="table-pill">
+      <span class="table-pill__dot"></span>
+      <span>桌號 <strong>{{ order.table_code }}</strong></span>
+    </span>
+  </div>
+</header>
+
+<main class="container receipt-main">
+  <section class="receipt-card" id="receiptApp" data-code="{{ order.daily_code }}" data-token="{{ request.args.get('k', '') }}" data-date="{{ order.order_date }}">
+    <div class="receipt-card__hero">
+      <span class="hanko-badge">受付済</span>
+      <p class="receipt-card__label">您的獨立取餐 / 結帳單號</p>
+      <div class="big-order-code">{{ order.daily_code }}</div>
+      <p class="receipt-card__sub">桌號 <strong>{{ order.table_code }}</strong>（{{ order.table_label }}）· {{ order.created_at | taipei_time('%Y-%m-%d %H:%M') }}</p>
+    </div>
+
+    <div class="status-tracker" aria-live="polite">
+      <div class="status-pill" id="orderStatusPill">
+        {% if order.order_status == 'new' %}已送達廚房，準備製作中
+        {% elif order.order_status == 'preparing' %}職人現做中，請稍候
+        {% elif order.order_status == 'completed' %}餐點已完成
+        {% else %}此訂單已取消{% endif %}
+      </div>
+      <div class="payment-pill {{ 'is-paid' if order.payment_status == 'paid' }}" id="paymentStatusPill">
+        {% if order.payment_status == 'paid' %}已完成付款，感謝光臨！
+        {% else %}尚未付款 · 請憑單號 <strong>{{ order.daily_code }}</strong> 至櫃檯結帳{% endif %}
+      </div>
+    </div>
+
+    <div class="receipt-divider"></div>
+
+    <ul class="receipt-items">
+      {% for item in order.items %}
+      <li>
+        <div class="receipt-items__row">
+          <strong>{{ item.item_name_snapshot }} <span class="muted">× {{ item.quantity }}</span></strong>
+          <span>{{ item.line_total_twd | twd }}</span>
+        </div>
+        {% if item.options_text_snapshot %}
+          <p class="receipt-items__opt">{{ item.options_text_snapshot }}</p>
+        {% endif %}
+        {% if item.item_note %}
+          <p class="receipt-items__opt">備註：{{ item.item_note }}</p>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+
+    {% if order.note %}
+      <div class="receipt-note"><strong>整單備註：</strong>{{ order.note }}</div>
+    {% endif %}
+
+    <div class="receipt-divider"></div>
+
+    <div class="summary-row"><span>服務費（免收）</span><span>NT$ 0</span></div>
+    <div class="summary-row summary-row--total"><span>應付總金額</span><strong>{{ order.total_twd | twd }}</strong></div>
+
+    <div class="receipt-actions">
+      <a href="{{ url_for('public.menu_page', table=order.table_code) }}" class="btn btn--outline btn--full">繼續加點（將產生新單號）</a>
+      <p class="muted center-text">建議截圖或保留此畫面，此頁會自動更新出餐狀態。</p>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const el = document.getElementById('receiptApp');
+  if (!el) return;
+  const code = el.dataset.code;
+  const token = el.dataset.token;
+  const date = el.dataset.date;
+  const orderPill = document.getElementById('orderStatusPill');
+  const payPill = document.getElementById('paymentStatusPill');
+
+  const statusText = {
+    new: '已送達廚房，準備製作中',
+    preparing: '職人現做中，請稍候',
+    completed: '餐點已完成',
+    cancelled: '此訂單已取消'
+  };
+
+  async function poll() {
+    try {
+      const res = await fetch(`/api/order/${encodeURIComponent(code)}/status?k=${encodeURIComponent(token)}&date=${encodeURIComponent(date)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      orderPill.textContent = statusText[data.order_status] || data.order_status;
+      if (data.payment_status === 'paid') {
+        payPill.textContent = '已完成付款，感謝光臨！';
+        payPill.classList.add('is-paid');
+      } else if (data.payment_status === 'refunded') {
+        payPill.textContent = '此訂單已退款';
+        payPill.classList.remove('is-paid');
+      } else {
+        payPill.innerHTML = `尚未付款 · 請憑單號 <strong>${code}</strong> 至櫃檯結帳`;
+        payPill.classList.remove('is-paid');
+      }
+    } catch (_) {}
+  }
+
+  setInterval(poll, 8000);
+})();
+</script>
+{% endblock %}

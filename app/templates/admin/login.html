@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}店家後台登入｜{{ restaurant_name }}{% endblock %}
+{% block body_class %}admin-login-page{% endblock %}
+
+{% block body %}
+<main class="login-wrap">
+  <section class="login-card">
+    <span class="brand__seal brand__seal--lg" aria-hidden="true">嵐</span>
+    <h1>{{ restaurant_name }}</h1>
+    <p class="muted">店家管理後台登入</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, msg in messages %}
+          <div class="alert alert--danger">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form method="post" class="login-form">
+      <div class="field-group">
+        <label for="password">管理密碼</label>
+        <input id="password" name="password" type="password" required autofocus placeholder="請輸入後台密碼" />
+      </div>
+      <button type="submit" class="btn btn--primary btn--full">登入後台</button>
+    </form>
+
+    {% if using_default_admin_password %}
+      <p class="login-hint">本機預設密碼：<code>arashi-admin</code><br />正式部署請務必於環境變數設定 <code>ADMIN_PASSWORD</code>。</p>
+    {% endif %}
+
+    <a href="{{ url_for('public.menu_page', table='01') }}" class="back-link">← 返回前台菜單</a>
+  </section>
+</main>
+{% endblock %}

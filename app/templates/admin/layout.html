@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block body_class %}admin-page{% endblock %}
+
+{% block body %}
+<header class="admin-nav">
+  <div class="container admin-nav__inner">
+    <a href="{{ url_for('admin.orders_page') }}" class="admin-brand">
+      <span class="brand__seal brand__seal--sm" aria-hidden="true">嵐</span>
+      <span>{{ restaurant_name }} 後台</span>
+    </a>
+
+    <nav class="admin-links" aria-label="後台選單">
+      <a href="{{ url_for('admin.orders_page') }}" class="{{ 'is-active' if active_nav == 'orders' }}">訂單看板</a>
+      <a href="{{ url_for('admin.print_queue_page') }}" class="{{ 'is-active' if active_nav == 'print_queue' }}">
+        模擬出單機
+        <span id="navPendingPrintBadge" class="nav-badge hidden">0</span>
+      </a>
+      <a href="{{ url_for('admin.menu_manage_page') }}" class="{{ 'is-active' if active_nav == 'menu' }}">菜單售完</a>
+      <a href="{{ url_for('admin.qr_page') }}" class="{{ 'is-active' if active_nav == 'qr' }}">桌號 QR</a>
+      <a href="{{ url_for('public.menu_page', table='01') }}" target="_blank" rel="noopener">預覽前台 ↗</a>
+    </nav>
+
+    <form action="{{ url_for('admin.logout') }}" method="post" class="admin-logout-form">
+      <button type="submit" class="btn btn--ghost-light btn--sm">登出</button>
+    </form>
+  </div>
+</header>
+
+<main class="container admin-main">
+  {% if using_ephemeral_db %}
+  <div class="alert alert--danger">
+    <strong>⚠️ 注意：尚未連接正式 PostgreSQL 資料庫！</strong>
+    目前 Vercel 暫時寫入 <code>/tmp/arashi.db</code>，重啟後訂單會消失。請至 Vercel 環境變數填入 <code>DATABASE_URL</code>（Neon / Supabase）。
+  </div>
+  {% endif %}
+  {% if using_default_admin_password %}
+  <div class="alert alert--warning">
+    安全提醒：目前使用預設後台密碼 <code>arashi-admin</code>，正式上線前請在環境變數設定 <code>ADMIN_PASSWORD</code>。
+  </div>
+  {% endif %}
+
+  {% block admin_content %}{% endblock %}
+</main>
+{% endblock %}

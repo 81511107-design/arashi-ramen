@@ -1,0 +1,57 @@
+{% extends "admin/layout.html" %}
+{% block title %}訂單看板｜{{ restaurant_name }} 後台{% endblock %}
+
+{% block admin_content %}
+<div class="page-head">
+  <div>
+    <h1>櫃檯訂單看板</h1>
+    <p class="muted">每 5 秒自動更新 · 獨立單號制（憑單號現場結帳）</p>
+  </div>
+  <div class="page-head__actions">
+    <input type="date" id="orderDatePicker" value="{{ selected_date }}" class="input-compact" aria-label="查詢日期" />
+    <button type="button" id="soundToggleBtn" class="btn btn--outline btn--sm">🔔 提示音：開</button>
+    <button type="button" id="demoOrderBtn" class="btn btn--secondary btn--sm">+ 產生測試單</button>
+    <button type="button" id="refreshOrdersBtn" class="btn btn--primary btn--sm">重新整理</button>
+  </div>
+</div>
+
+<section class="kpi-grid" aria-label="當日統計">
+  <div class="kpi-card">
+    <span class="kpi-card__label">有效訂單</span>
+    <strong id="kpiTotal">0</strong>
+  </div>
+  <div class="kpi-card kpi-card--accent">
+    <span class="kpi-card__label">待接 / 製作中</span>
+    <strong id="kpiActive">0</strong>
+  </div>
+  <div class="kpi-card kpi-card--warn">
+    <span class="kpi-card__label">尚未結帳筆數</span>
+    <strong id="kpiUnpaid">0</strong>
+  </div>
+  <div class="kpi-card">
+    <span class="kpi-card__label">當日營業額</span>
+    <strong id="kpiRevenue">NT$ 0</strong>
+  </div>
+  <a href="{{ url_for('admin.print_queue_page') }}" class="kpi-card kpi-card--link">
+    <span class="kpi-card__label">待出單佇列 →</span>
+    <strong id="kpiPendingPrint">0</strong>
+  </a>
+</section>
+
+<div class="filter-tabs" id="orderFilterTabs">
+  <button type="button" class="filter-tab is-active" data-filter="all">全部</button>
+  <button type="button" class="filter-tab" data-filter="unpaid">未結帳</button>
+  <button type="button" class="filter-tab" data-filter="new">新訂單</button>
+  <button type="button" class="filter-tab" data-filter="preparing">製作中</button>
+  <button type="button" class="filter-tab" data-filter="completed">已完成</button>
+</div>
+
+<div id="ordersList" class="admin-orders-grid">
+  <div class="empty-state">正在載入訂單…</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+<script>window.initOrdersDashboard && window.initOrdersDashboard();</script>
+{% endblock %}

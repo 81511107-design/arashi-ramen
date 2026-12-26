@@ -1,0 +1,48 @@
+{% extends "admin/layout.html" %}
+{% block title %}模擬出單機｜{{ restaurant_name }} 後台{% endblock %}
+
+{% block admin_content %}
+<div class="page-head">
+  <div>
+    <h1>模擬出單機 &amp; 列印佇列</h1>
+    <p class="muted">預覽 58mm 熱感紙排版。未來採購 USB / LAN / 雲端出單機後，直接輪詢 API 即可吐紙。</p>
+  </div>
+  <div class="page-head__actions">
+    <button type="button" id="refreshPrintBtn" class="btn btn--primary btn--sm">立即刷新佇列</button>
+  </div>
+</div>
+
+{% if using_default_print_token %}
+<div class="alert alert--warning">
+  目前使用預設 API Token <code>dev-print-token</code>，正式接出單機前請在環境變數設定 <code>PRINT_AGENT_TOKEN</code>。
+</div>
+{% endif %}
+
+<div class="filter-tabs" id="printFilterTabs">
+  <button type="button" class="filter-tab is-active" data-status="pending">待列印 (<span id="countPending">0</span>)</button>
+  <button type="button" class="filter-tab" data-status="printed">已列印 (<span id="countPrinted">0</span>)</button>
+  <button type="button" class="filter-tab" data-status="failed">列印失敗 (<span id="countFailed">0</span>)</button>
+  <button type="button" class="filter-tab" data-status="all">全部紀錄</button>
+</div>
+
+<div id="printJobsList" class="tickets-grid">
+  <div class="empty-state">正在載入出單佇列…</div>
+</div>
+
+<details class="api-guide">
+  <summary>🔌 未來硬體出單機 API 串接規格（給工程師 / Print Agent 使用）</summary>
+  <div class="api-guide__body">
+    <p>所有端點皆需帶 HTTP Header：<code>Authorization: Bearer &lt;PRINT_AGENT_TOKEN&gt;</code></p>
+    <ul>
+      <li><code>GET /api/print-jobs/pending?limit=10</code> — 取得待列印任務（含 <code>payload_text</code> 58mm 排版純文字與 <code>payload</code> 結構化 JSON）</li>
+      <li><code>POST /api/print-jobs/&lt;id&gt;/ack</code> — 印表機出紙完成後回報成功</li>
+      <li><code>POST /api/print-jobs/&lt;id&gt;/fail</code> — 失敗回報（JSON: <code>{"error": "缺紙", "retry": true}</code>）</li>
+    </ul>
+  </div>
+</details>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+<script>window.initPrintQueue && window.initPrintQueue();</script>
+{% endblock %}

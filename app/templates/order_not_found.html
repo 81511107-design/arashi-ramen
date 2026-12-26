@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}找不到訂單｜{{ restaurant_name }}{% endblock %}
+{% block body_class %}customer-page{% endblock %}
+
+{% block body %}
+<header class="site-header">
+  <div class="site-header__inner">
+    <a href="{{ url_for('public.menu_page') }}" class="brand">
+      <span class="brand__seal" aria-hidden="true">嵐</span>
+      <span class="brand__text">
+        <strong>{{ restaurant_name }}</strong>
+        <small>{{ restaurant_subtitle }}</small>
+      </span>
+    </a>
+  </div>
+</header>
+
+<main class="container receipt-main">
+  <section class="receipt-card center-text">
+    <span class="hanko-badge">查詢失敗</span>
+    <h2>找不到訂單 {{ daily_code }}</h2>
+    <p class="muted">連結可能已過期、日期不符或缺少驗證碼。若您已完成點餐，請洽櫃檯人員協助查詢。</p>
+    <div class="receipt-actions">
+      <a href="{{ url_for('public.menu_page') }}" class="btn btn--primary btn--full">返回點餐菜單</a>
+    </div>
+  </section>
+</main>
+{% endblock %}

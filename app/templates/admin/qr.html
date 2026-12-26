@@ -1,0 +1,34 @@
+{% extends "admin/layout.html" %}
+{% block title %}桌號 QR Code 產生器｜{{ restaurant_name }} 後台{% endblock %}
+
+{% block admin_content %}
+<div class="page-head no-print">
+  <div>
+    <h1>桌號專屬 QR Code 產生器</h1>
+    <p class="muted">目前指向網址：<code>{{ base_url }}</code>（正式部署後會自動使用你的 Vercel 網域，亦可用 <code>PUBLIC_BASE_URL</code> 指定）</p>
+  </div>
+  <div class="page-head__actions">
+    <button type="button" onclick="window.print()" class="btn btn--primary btn--sm">🖨 列印全部桌貼</button>
+  </div>
+</div>
+
+<div class="qr-grid">
+  {% for card in table_cards %}
+  <article class="qr-card">
+    <div class="qr-card__brand">
+      <span class="brand__seal brand__seal--sm" aria-hidden="true">嵐</span>
+      <span>{{ restaurant_name }}</span>
+    </div>
+    <div class="qr-card__zone">{{ card.zone }}</div>
+    <div class="qr-card__code">桌號 {{ card.code }}</div>
+    <img src="{{ card.qr_url }}" alt="桌號 {{ card.code }} QR Code" class="qr-card__img" />
+    <p class="qr-card__hint">手機掃碼直接點餐 · 免服務費</p>
+    <p class="qr-card__url">{{ card.order_url }}</p>
+    <div class="qr-card__actions no-print">
+      <a href="{{ card.download_url }}" class="btn btn--outline btn--sm">下載 PNG</a>
+      <a href="{{ card.order_url }}" target="_blank" rel="noopener" class="btn btn--secondary btn--sm">測試點餐</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}
